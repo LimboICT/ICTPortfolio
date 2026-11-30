@@ -17,14 +17,5 @@ Personal portfolio website of **Francis Joseph R. Soltes**, a BTVTED (Computer P
 ## Built with
 HTML, CSS, vanilla JavaScript, and Firebase (Cloud Firestore). Hosted on GitHub Pages.
 
-## Run locally
-    node dev/serve.js
-Then open http://localhost:5173
-
-## Firebase setup
-1. Create a Firestore database in your Firebase project.
-2. Paste `firestore.rules` into Firestore → Rules and publish.
-3. Put your web config in `firebase.js`.
-
 ## Contact
 francisjosephreyes0919@gmail.com

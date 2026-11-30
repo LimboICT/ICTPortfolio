@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+# Add your sitemap line after you deploy, for example:
+# Sitemap: https://your-site.vercel.app/sitemap.xml

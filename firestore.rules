@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Contact messages: visitors can send, nobody can read from the browser (you read them in the Firebase console).
+    match /messages/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name','email','message','createdAt'])
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 100
+                    && request.resource.data.email is string && request.resource.data.email.size() <= 200
+                    && request.resource.data.message is string && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 2000;
+      allow read, update, delete: if false;
+    }
+
+    // Public guestbook: anyone can read and sign, nobody can edit or delete.
+    match /guestbook/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name','msg','emoji','t'])
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 40
+                    && request.resource.data.msg is string && request.resource.data.msg.size() > 0 && request.resource.data.msg.size() <= 200;
+      allow update, delete: if false;
+    }
+
+    // Project likes: readable; a click can add 1 or remove 1 (never below 0).
+    match /likes/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.count == 1;
+      allow update: if (request.resource.data.count == resource.data.count + 1 || request.resource.data.count == resource.data.count - 1)
+                    && request.resource.data.count >= 0;
+    }
+
+    // Hashed visitor ids (device + IP). Browsers can only CREATE a new one, never read, change or delete.
+    // "create" is refused if the id already exists, which is how repeat visitors are detected.
+    match /visitors/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['t']);
+      allow read, update, delete: if false;
+    }
+
+    // Visit counter: public read. It can only go up by 1, and only in the same batch that creates a NEW visitor id.
+    match /stats/visits {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count','last']) && request.resource.data.count == 1;
+      allow update: if request.resource.data.keys().hasOnly(['count','last'])
+                    && request.resource.data.count == resource.data.count + 1
+                    && request.resource.data.last is string
+                    && existsAfter(/databases/$(database)/documents/visitors/$(request.resource.data.last))
+                    && !exists(/databases/$(database)/documents/visitors/$(request.resource.data.last));
+      allow delete: if false;
+    }
+  }
+}
